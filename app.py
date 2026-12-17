@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 from engine import Markov, load_rules                      # noqa: E402
 from codec import (controls, encode, decode_stable,         # noqa: E402
-                   load_machine, readable)
+                   load_machine, readable, is_practicum, prepare_input)
 
 ABOUT = """\
 ОДИН УНИВЕРСАЛЬНЫЙ НОРМАЛЬНЫЙ АЛГОРИТМ МАРКОВА
@@ -227,7 +227,7 @@ def demo():
     print("""
 Что дальше:
   python3 app.py --menu                          интерактивное меню
-  python3 app.py examples/task_1_11.json σ0011 --trace   задача практикума с трассой шагов
+  python3 app.py examples/task_1_01.json baba --trace   задача практикума с трассой шагов
   python3 app.py --verify                        полная проверка (≈ 2–4 мин)
   python3 app.py --about                         только описание проекта
   python3 app.py --help                          все параметры
@@ -278,7 +278,9 @@ def menu():
             except Exception as exc:
                 print("Не удалось загрузить машину:", exc)
                 continue
-            word = ask("Входное слово в алфавите задач (Enter - пустое): ")
+            if is_practicum(path):
+                print("Маркер начала ленты σ добавится автоматически. Можно ввести слово и с σ.")
+            word = prepare_input(path, ask("Входное слово (Enter - пустое): "))
             try:
                 print(describe_machine(machine))
                 info = run_machine(machine, word, trace=ask("Показать трассу шагов? [y/N] ").lower() == "y",
@@ -301,7 +303,7 @@ def main(argv=None):
         description="Универсальный нормальный алгоритм Маркова: выполняет любую машину Тьюринга "
                     "одной фиксированной таблицей из 6962 правил. Без аргументов - описание и демо.")
     p.add_argument("machine", nargs="?", help="JSON-файл машины Тьюринга (см. examples/)")
-    p.add_argument("word", nargs="?", default="", help="двоичное входное слово (по умолчанию пустое)")
+    p.add_argument("word", nargs="?", default="", help="входное слово (в задачах практикума начальная σ необязательна)")
     p.add_argument("--menu", action="store_true", help="интерактивное меню")
     p.add_argument("--demo", action="store_true", help="описание и демонстрация (по умолчанию)")
     p.add_argument("--about", action="store_true", help="показать описание проекта")
@@ -329,13 +331,14 @@ def main(argv=None):
     try:
         machine = load_machine(args.machine)
         print(describe_machine(machine))
-        info = run_machine(machine, args.word, budget=args.budget, trace=args.trace,
+        word = prepare_input(args.machine, args.word)
+        info = run_machine(machine, word, budget=args.budget, trace=args.trace,
                            micro=args.micro, plain=args.plain)
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         print("Ошибка:", exc, file=sys.stderr)
         print(FORMAT_HELP, file=sys.stderr)
         return 2
-    print_result(machine, args.word, info)
+    print_result(machine, word, info)
     return 0 if info["status"] != "no_rule" else 1
 
 

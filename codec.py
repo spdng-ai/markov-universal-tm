@@ -49,6 +49,21 @@ class Machine:
                 "transitions": [t.__dict__ for t in self.transitions]}
 
 
+PRACTICUM_FILES = {f"task_1_{i:02}.json" for i in range(1, 15)}
+
+
+def is_practicum(path):
+    path = Path(path).resolve()
+    return path.parent == ROOT / "examples" and path.name in PRACTICUM_FILES
+
+
+def prepare_input(path, word):
+    """Добавляем маркер только при пользовательском вводе для задач практикума."""
+    if is_practicum(path) and not word.startswith("σ"):
+        return "σ" + word
+    return word
+
+
 def load_machine(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     machine = Machine(data["start"], tuple(Transition(**t) for t in data["transitions"]),

@@ -3,14 +3,14 @@ from pathlib import Path
 import argparse
 import json
 from engine import Markov, load_rules
-from codec import controls, encode, decode_stable, load_machine, readable
+from codec import controls, encode, decode_stable, load_machine, readable, prepare_input
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("machine", help="JSON-файл с машиной Тьюринга")
     parser.add_argument("word", nargs="?", default="",
-                        help="входное слово в алфавите задач (по умолчанию пустое)")
+                        help="входное слово (в задачах практикума начальная σ необязательна)")
     parser.add_argument("--budget", type=int, default=1000000,
                         help="максимум замен, это не тест на остановку")
     parser.add_argument("--trace", action="store_true", help="показывать каждую стабильную конфигурацию")
@@ -19,7 +19,7 @@ def main():
     parser.add_argument("--encode-only", action="store_true", help="вывести только кодированный вход")
     args = parser.parse_args()
     machine = load_machine(args.machine)
-    word = encode(machine, args.word)
+    word = encode(machine, prepare_input(args.machine, args.word))
     if args.encode_only:
         print(word)
         return
